@@ -5,13 +5,28 @@ export default function AdminUsersPage() {
   return (
     <AdminSectionPage
       title="帳號權限"
-      description="管理管理員、角色、啟用狀態與未來權限 middleware。"
-      actionLabel="新增使用者"
-      actionHref="/admin/users"
+      description="目前以 HTTP Basic Auth (ADMIN_USERNAME / ADMIN_PASSWORD) 保護所有 /admin 路由。多帳號管理尚未啟用。"
+      actionLabel="重設密碼"
+      actionHref="https://dash.cloudflare.com/?to=/:account/workers/services"
     >
+      <div className="rounded-md border border-[var(--line)] bg-[var(--surface-muted)] p-4 text-sm">
+        <p>
+          目前登入方式：HTTP Basic Auth，認證中介層在 <code>src/middleware.ts</code>，
+          環境變數 <code>ADMIN_USERNAME</code> / <code>ADMIN_PASSWORD</code> 透過 Cloudflare Workers
+          secrets 注入。要新增 / 變更帳號請在 Cloudflare Dashboard 操作 secrets 後重新部署。
+        </p>
+      </div>
       <AdminTable
-        columns={["姓名", "Email", "角色", "狀態", "最後登入"]}
-        rows={[["Admin Demo", "admin@example.com", "owner", <Badge tone="success" key="status">active</Badge>, "2026-04-12"]]}
+        columns={["環境", "使用者", "角色", "狀態", "備註"]}
+        rows={[
+          [
+            "Production",
+            process.env.ADMIN_USERNAME ?? "已保護",
+            "owner",
+            <Badge tone="success" key="status">active</Badge>,
+            "透過 Cloudflare Workers secret 設定"
+          ]
+        ]}
       />
     </AdminSectionPage>
   );

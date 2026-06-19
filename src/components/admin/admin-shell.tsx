@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import type { ReactNode } from "react";
 import { adminModules } from "@/lib/data";
+import { useOverlay } from "@/lib/use-overlay";
 import { cn } from "@/lib/utils";
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenu = useOverlay();
 
-  const renderNavigation = () => (
+  const renderNavigation = (onNavigate?: () => void) => (
     <nav className="flex flex-col gap-2 overflow-y-auto px-3 py-3">
       {adminModules.map((item) => {
         const active = item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href);
@@ -23,7 +23,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
             href={item.href}
             key={item.href}
-            onClick={() => setMobileMenuOpen(false)}
+            onClick={onNavigate}
           >
             {item.label}
           </Link>
@@ -47,38 +47,47 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <div className="min-h-0 flex-1">{renderNavigation()}</div>
           </div>
         </aside>
-        {mobileMenuOpen ? (
-          <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
-        ) : null}
-        <aside
-          className={cn(
-            "fixed inset-y-0 left-0 z-50 w-[min(86vw,20rem)] border-r border-white/10 bg-[#17231f] text-white transition-transform duration-200 lg:hidden",
-            mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-          )}
-        >
-          <div className="flex h-full flex-col">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
-              <Link className="flex min-w-0 items-center gap-3 font-bold" href="/admin" onClick={() => setMobileMenuOpen(false)}>
-                <span className="flex size-9 items-center justify-center rounded-md bg-[#d7fff4] text-[#0a4d45]">CMS</span>
-                <span className="truncate">SEO 後台</span>
-              </Link>
-              <button
-                className="min-h-10 rounded-md border border-white/15 px-3 text-sm font-bold"
-                onClick={() => setMobileMenuOpen(false)}
-                type="button"
-              >
-                關閉
-              </button>
-            </div>
-            <div className="min-h-0 flex-1">{renderNavigation()}</div>
+        {mobileMenu.isOpen ? (
+          <div aria-modal="true" className="fixed inset-0 z-50 lg:hidden" role="dialog">
+            <button
+              aria-label="關閉選單"
+              className="absolute inset-0 bg-black/55"
+              onClick={mobileMenu.close}
+              type="button"
+            />
+            <aside className="absolute inset-y-0 left-0 z-50 w-[min(86vw,20rem)] border-r border-white/10 bg-[#17231f] text-white">
+              <div className="flex h-full flex-col">
+                <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+                  <Link
+                    className="flex min-w-0 items-center gap-3 font-bold"
+                    href="/admin"
+                    onClick={mobileMenu.close}
+                  >
+                    <span className="flex size-9 items-center justify-center rounded-md bg-[#d7fff4] text-[#0a4d45]">CMS</span>
+                    <span className="truncate">SEO 後台</span>
+                  </Link>
+                  <button
+                    className="min-h-10 rounded-md border border-white/15 px-3 text-sm font-bold"
+                    onClick={mobileMenu.close}
+                    type="button"
+                  >
+                    關閉
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1">{renderNavigation(mobileMenu.close)}</div>
+              </div>
+            </aside>
           </div>
-        </aside>
+        ) : null}
         <div className="min-w-0">
           <header className="sticky top-0 z-10 border-b border-[var(--line)] bg-white/92 backdrop-blur">
             <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
               <button
+                aria-expanded={mobileMenu.isOpen}
+                aria-haspopup="dialog"
+                aria-label="開啟選單"
                 className="min-h-10 rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-bold lg:hidden"
-                onClick={() => setMobileMenuOpen(true)}
+                onClick={mobileMenu.open}
                 type="button"
               >
                 選單

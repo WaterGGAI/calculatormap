@@ -46,7 +46,7 @@ function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function parseFaqs(value: unknown, fallbackFaqs: CalculatorFaqItem[]) {
+function parseFaqs(value: unknown, fallbackFaqs: CalculatorFaqItem[]): CalculatorFaqItem[] {
   if (!Array.isArray(value)) {
     return fallbackFaqs;
   }
@@ -61,6 +61,17 @@ function parseFaqs(value: unknown, fallbackFaqs: CalculatorFaqItem[]) {
     .slice(0, 5);
 
   return faqs.length > 0 ? faqs : fallbackFaqs;
+}
+
+/**
+ * Strip a markdown ```json ... ``` fence if the LLM accidentally returned
+ * one. Workers AI with `response_format: { type: "json_object" }` should not
+ * do this, but model drift happens, and we want a clean parse.
+ */
+function unwrapJsonFence(rawText: string) {
+  const trimmed = rawText.trim();
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenceMatch ? fenceMatch[1].trim() : trimmed;
 }
 
 export function extractTextResponse(output: unknown) {
@@ -100,12 +111,12 @@ export function buildAiSeoPrompt(input: AiSeoPromptInput) {
     ),
     "",
     "Constraints:",
-    "- seoTitle: 45 to 65 characters when possible.",
-    "- metaDescription: 140 to 160 characters when possible.",
+    "- seoTitle: 30 to 75 characters when possible.",
+    "- metaDescription: 110 to 180 characters when possible.",
     "- h1: clear and close to the keyword intent.",
-    "- intro: 2 short paragraphs or 2 concise sentences.",
-    "- formulaExplanation: 2 to 4 sentences, plain language.",
-    "- faqs: 3 to 5 helpful items, short and specific.",
+    "- intro: at least 60 characters, 2 short paragraphs or 2 concise sentences.",
+    "- formulaExplanation: at least 40 characters, 2 to 4 sentences, plain language.",
+    "- faqs: 3 to 6 helpful items, each Q and A at least 12 characters.",
     "- Avoid unverifiable health, legal, or financial claims.",
     "",
     "Task:",
@@ -139,17 +150,63 @@ export function buildAiSeoPrompt(input: AiSeoPromptInput) {
   ].join("\n");
 }
 
-export function parseAiSeoBundle(rawText: string, fallback: Calculator) {
-  const parsed = JSON.parse(rawText) as Partial<AiSeoBundle>;
+export type ParseAiSeoBundleResult =
+  | { ok: true; bundle: AiSeoBundle }
+  | { ok: false; reason: string; bundle: AiSeoBundle };
 
-  return {
+/**
+ * Tolerant parser: never throws. Always returns a bundle (using calculator
+ * fallbacks for any field that didn't make it through). Use the `ok` flag to
+ * decide whether to apply the bundle via `validateAiSeoBundle`.
+ */
+export function parseAiSeoBundle(rawText: string, fallback: Calculator): ParseAiSeoBundleResult {
+  const fallbackBundle: AiSeoBundle = {
+    seoTitle: fallback.seo.title,
+    metaDescription: fallback.seo.description,
+    h1: fallback.h1,
+    intro: fallback.intro,
+    formulaExplanation: fallback.formulaExplanation,
+    faqs: fallback.faqs
+  };
+
+  if (typeof rawText !== "string" || rawText.length === 0) {
+    return { ok: false, reason: "empty response", bundle: fallbackBundle };
+  }
+
+  let parsed: Partial<AiSeoBundle> | null = null;
+  const candidate = unwrapJsonFence(rawText);
+
+  try {
+    parsed = JSON.parse(candidate) as Partial<AiSeoBundle>;
+  } catch {
+    // Final fallback: try to grab the first {...} block in case the model
+    // surrounded the JSON with prose.
+    const objectMatch = candidate.match(/\{[\s\S]*\}/);
+    if (objectMatch) {
+      try {
+        parsed = JSON.parse(objectMatch[0]) as Partial<AiSeoBundle>;
+      } catch {
+        return { ok: false, reason: "could not parse JSON", bundle: fallbackBundle };
+      }
+    } else {
+      return { ok: false, reason: "could not parse JSON", bundle: fallbackBundle };
+    }
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    return { ok: false, reason: "parsed value is not an object", bundle: fallbackBundle };
+  }
+
+  const bundle: AiSeoBundle = {
     seoTitle: cleanText(parsed.seoTitle) || fallback.seo.title,
     metaDescription: cleanText(parsed.metaDescription) || fallback.seo.description,
     h1: cleanText(parsed.h1) || fallback.h1,
     intro: cleanText(parsed.intro) || fallback.intro,
     formulaExplanation: cleanText(parsed.formulaExplanation) || fallback.formulaExplanation,
     faqs: parseFaqs(parsed.faqs, fallback.faqs)
-  } satisfies AiSeoBundle;
+  };
+
+  return { ok: true, bundle };
 }
 
 export function buildAppliedOverride(taskType: AiSeoTaskType, bundle: AiSeoBundle): AiSeoAppliedOverride {

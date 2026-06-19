@@ -133,17 +133,24 @@ export function calculatorSchema(calculator: Calculator, category?: CalculatorCa
 }
 
 export function howToSchema(calculator: Calculator, locale: AppLocale = defaultLocale) {
+  const toolId = `${absoluteUrl(`/calculator/${calculator.slug}`, locale)}#calculator`;
   return {
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: `How to use ${calculator.name}`,
     description: calculator.shortDescription,
     inLanguage: localeConfig[locale].htmlLang,
+    tool: {
+      "@id": toolId,
+      "@type": "SoftwareApplication",
+      name: calculator.name
+    },
     step: calculator.howToUse.map((step, index) => ({
       "@type": "HowToStep",
       position: index + 1,
       name: step,
-      text: step
+      text: step,
+      url: `${absoluteUrl(`/calculator/${calculator.slug}`, locale)}#step-${index + 1}`
     }))
   };
 }

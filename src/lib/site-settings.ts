@@ -5,6 +5,7 @@ export type SeoAutomationSettings = {
   enabled: boolean;
   batchSize: number;
   minDaysBetweenRefresh: number;
+  manualRunCooldownMs: number;
   defaultTaskType: AiSeoTaskType;
   defaultModelKey: string;
   tone: string;
@@ -34,6 +35,7 @@ type SiteSettingsAutomationRow = {
   aiSeoAutomationEnabled: number | null;
   aiSeoBatchSize: number | null;
   aiSeoMinDaysBetweenRefresh: number | null;
+  aiSeoManualRunCooldownMs: number | null;
   aiSeoDefaultTaskType: string | null;
   aiSeoDefaultModelKey: string | null;
   aiSeoPromptTone: string | null;
@@ -48,8 +50,15 @@ const defaultModelKey = aiModels[0]?.modelKey ?? "@cf/meta/llama-3.1-8b-instruct
 
 export const defaultSeoAutomationSettings: SeoAutomationSettings = {
   enabled: true,
-  batchSize: 1,
-  minDaysBetweenRefresh: 30,
+  // 3 calculators per run keeps the daily rotation at < 50 days for 143
+  // published calculators. Override per run from /admin/automation/run.
+  batchSize: 3,
+  // Minimum number of days before a calculator becomes eligible for a refresh
+  // after its last successful apply. 7 keeps content feeling fresh; 30 was
+  // leaving the site stale for weeks.
+  minDaysBetweenRefresh: 7,
+  // Cooldown between manual /api/admin/automation/run POSTs (milliseconds).
+  manualRunCooldownMs: 60_000,
   defaultTaskType: "full_refresh",
   defaultModelKey,
   tone: "professional",
@@ -110,6 +119,12 @@ function normalizeSettings(row: SiteSettingsAutomationRow | null): SeoAutomation
       1,
       365
     ),
+    manualRunCooldownMs: clampInteger(
+      (row as unknown as { aiSeoManualRunCooldownMs?: number | null }).aiSeoManualRunCooldownMs ?? null,
+      defaultSeoAutomationSettings.manualRunCooldownMs,
+      0,
+      24 * 60 * 60 * 1000
+    ),
     defaultTaskType: normalizeTaskType(row.aiSeoDefaultTaskType),
     defaultModelKey: modelExists ? (row.aiSeoDefaultModelKey as string) : defaultSeoAutomationSettings.defaultModelKey,
     tone: normalizeString(row.aiSeoPromptTone, defaultSeoAutomationSettings.tone),
@@ -162,6 +177,7 @@ export async function upsertAutomationSettingsInDb(
     aiSeoAutomationEnabled: (input.enabled ?? current.enabled) ? 1 : 0,
     aiSeoBatchSize: input.batchSize ?? current.batchSize,
     aiSeoMinDaysBetweenRefresh: input.minDaysBetweenRefresh ?? current.minDaysBetweenRefresh,
+    aiSeoManualRunCooldownMs: input.manualRunCooldownMs ?? current.manualRunCooldownMs,
     aiSeoDefaultTaskType: input.defaultTaskType ?? current.defaultTaskType,
     aiSeoDefaultModelKey: input.defaultModelKey ?? current.defaultModelKey,
     aiSeoPromptTone: input.tone ?? current.tone,
@@ -193,6 +209,7 @@ export async function upsertAutomationSettingsInDb(
         ai_seo_automation_enabled = excluded.ai_seo_automation_enabled,
         ai_seo_batch_size = excluded.ai_seo_batch_size,
         ai_seo_min_days_between_refresh = excluded.ai_seo_min_days_between_refresh,
+        ai_seo_manual_run_cooldown_ms = excluded.ai_seo_manual_run_cooldown_ms,
         ai_seo_default_task_type = excluded.ai_seo_default_task_type,
         ai_seo_default_model_key = excluded.ai_seo_default_model_key,
         ai_seo_prompt_tone = excluded.ai_seo_prompt_tone,
@@ -208,6 +225,7 @@ export async function upsertAutomationSettingsInDb(
       next.enabled ? 1 : 0,
       next.batchSize,
       next.minDaysBetweenRefresh,
+      next.manualRunCooldownMs,
       next.defaultTaskType,
       next.defaultModelKey,
       next.tone,

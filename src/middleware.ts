@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { timingSafeEqualStrings } from "@/lib/admin-auth";
 
 const ADMIN_PATH_PREFIX = "/admin";
 const ADMIN_API_PATH_PREFIX = "/api/admin";
@@ -24,48 +25,9 @@ function unauthorizedResponse() {
   });
 }
 
-function getBasicAuthCredentials(request: NextRequest) {
-  const authorization = request.headers.get("authorization");
-
-  if (!authorization?.startsWith("Basic ")) {
-    return null;
-  }
-
-  try {
-    const decoded = atob(authorization.slice(6).trim());
-    const separatorIndex = decoded.indexOf(":");
-
-    if (separatorIndex === -1) {
-      return null;
-    }
-
-    return {
-      username: decoded.slice(0, separatorIndex),
-      password: decoded.slice(separatorIndex + 1)
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function middleware(request: NextRequest) {
-  if (request.nextUrl.hostname === "www.calculatormap.com") {
-    const destination = request.nextUrl.clone();
-    destination.hostname = "calculatormap.com";
-    return NextResponse.redirect(destination, 301);
-  }
-
+export async function middleware(request: NextRequest) {
   if (isAdminRoute(request.nextUrl.pathname)) {
-    const expectedUsername = process.env.ADMIN_USERNAME;
-    const expectedPassword = process.env.ADMIN_PASSWORD;
-
-    if (!expectedUsername || !expectedPassword) {
-      return unauthorizedResponse();
-    }
-
-    const credentials = getBasicAuthCredentials(request);
-
-    if (!credentials || credentials.username !== expectedUsername || credentials.password !== expectedPassword) {
+    if (!(await timingSafeEqualStrings(request.headers.get("authorization")))) {
       return unauthorizedResponse();
     }
   }
@@ -74,5 +36,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/:path*"
+  // Run only for admin pages and admin API routes. The www->apex redirect is
+  // configured at the Cloudflare edge so it doesn't need to live here.
+  matcher: ["/admin/:path*", "/api/admin/:path*"]
 };
