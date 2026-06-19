@@ -1,4 +1,5 @@
 import { buildAppliedOverride } from "@/lib/ai-seo-core";
+import { validateAiSeoBundle } from "@/lib/ai-seo-validate";
 import { generateAiSeoBundleWithAi } from "@/lib/ai-seo-engine";
 import {
   getCalculatorOverrideBySlugFromDb,
@@ -198,7 +199,40 @@ export async function runSeoAutomation(bindings: AutomationBindings, options: Ru
         length: settings.length,
         temperature: settings.temperature
       });
-      const appliedOverride = buildAppliedOverride(settings.defaultTaskType, generated.bundle);
+      const validation = validateAiSeoBundle(generated.bundle.bundle);
+      const bundle = validation.ok ? validation.bundle : generated.bundle.bundle;
+
+      if (!validation.ok) {
+        processedCount += 1;
+        failureCount += 1;
+        const reason = `bundle failed validation: ${validation.reason}`;
+        failures.push({ slug: candidate.calculator.slug, error: reason });
+
+        await insertAiGenerationLogInDb(bindings.DB, {
+          calculatorId: candidate.calculator.id,
+          taskType: settings.defaultTaskType,
+          modelId: generated.model.id,
+          status: "auto_rejected",
+          inputPayloadJson: JSON.stringify({
+            calculatorSlug: candidate.calculator.slug,
+            taskType: settings.defaultTaskType,
+            modelKey: generated.model.modelKey,
+            tone: settings.tone,
+            length: settings.length,
+            temperature: settings.temperature,
+            triggerSource: options.triggerSource
+          }),
+          outputPayloadJson: JSON.stringify({
+            parseOk: generated.bundle.ok,
+            parseReason: generated.bundle.ok ? null : generated.bundle.reason,
+            validationReason: validation.reason
+          }),
+          latencyMs: generated.latencyMs
+        });
+        continue;
+      }
+
+      const appliedOverride = buildAppliedOverride(settings.defaultTaskType, bundle);
 
       await upsertCalculatorContentOverrideInDb(bindings.DB, {
         calculatorSlug: candidate.calculator.slug,
@@ -223,8 +257,10 @@ export async function runSeoAutomation(bindings: AutomationBindings, options: Ru
           triggerSource: options.triggerSource
         }),
         outputPayloadJson: JSON.stringify({
-          bundle: generated.bundle,
-          applied: true
+          bundle,
+          applied: true,
+          parseOk: generated.bundle.ok,
+          parseReason: generated.bundle.ok ? null : generated.bundle.reason
         }),
         latencyMs: generated.latencyMs
       });

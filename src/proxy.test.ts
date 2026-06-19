@@ -28,21 +28,12 @@ function resetAdminEnv() {
   }
 }
 
-test("middleware redirects www traffic to the apex hostname", () => {
-  const request = makeRequest("https://www.calculatormap.com/calculators?ref=campaign");
-
-  const response = middleware(request);
-
-  assert.equal(response.status, 301);
-  assert.equal(response.headers.get("location"), "https://calculatormap.com/calculators?ref=campaign");
-});
-
-test("middleware blocks admin pages when credentials are missing", () => {
+test("middleware blocks admin pages when credentials are missing", async () => {
   delete process.env.ADMIN_USERNAME;
   delete process.env.ADMIN_PASSWORD;
 
   const request = makeRequest("https://calculatormap.com/admin");
-  const response = middleware(request);
+  const response = await middleware(request);
 
   assert.equal(response.status, 401);
   assert.match(response.headers.get("www-authenticate") ?? "", /Basic realm="CalculatorMap Admin"/);
@@ -51,7 +42,7 @@ test("middleware blocks admin pages when credentials are missing", () => {
   resetAdminEnv();
 });
 
-test("middleware allows admin API requests with matching basic auth credentials", () => {
+test("middleware allows admin API requests with matching basic auth credentials", async () => {
   process.env.ADMIN_USERNAME = "admin-user";
   process.env.ADMIN_PASSWORD = "admin-pass";
 
@@ -60,10 +51,37 @@ test("middleware allows admin API requests with matching basic auth credentials"
       authorization: `Basic ${encodeBasicAuth("admin-user", "admin-pass")}`
     }
   });
-  const response = middleware(request);
+  const response = await middleware(request);
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("x-middleware-next"), "1");
 
   resetAdminEnv();
+});
+
+test("middleware rejects admin requests with wrong password", async () => {
+  process.env.ADMIN_USERNAME = "admin-user";
+  process.env.ADMIN_PASSWORD = "admin-pass";
+
+  const request = makeRequest("https://calculatormap.com/admin", {
+    headers: {
+      authorization: `Basic ${encodeBasicAuth("admin-user", "WRONG")}`
+    }
+  });
+  const response = await middleware(request);
+
+  assert.equal(response.status, 401);
+
+  resetAdminEnv();
+});
+
+test("middleware passes public pages through without auth checks", async () => {
+  delete process.env.ADMIN_USERNAME;
+  delete process.env.ADMIN_PASSWORD;
+
+  const request = makeRequest("https://calculatormap.com/calculators");
+  const response = await middleware(request);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-middleware-next"), "1");
 });

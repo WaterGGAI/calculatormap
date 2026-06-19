@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { ArticleCard } from "@/components/content/article-card";
 import { ClusterCard } from "@/components/content/cluster-card";
 import { CalculatorCard } from "@/components/calculators/calculator-card";
+import { ListHeroPanel } from "@/components/site/list-hero-panel";
 import { PublicFrame } from "@/components/site/public-frame";
-import { ButtonLink } from "@/components/ui/button";
 import { getArticlesForCluster, getSeoCluster, seoClusters } from "@/lib/editorial-content";
-import { getCalculator } from "@/lib/data";
+import { categories, getCalculator } from "@/lib/data";
 import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeCalculator, localizeCluster } from "@/lib/localized-content";
 import { absoluteUrl, collectionPageSchema, itemListSchema } from "@/lib/seo";
@@ -56,6 +56,9 @@ export function renderClusterPage(slug: string, locale: AppLocale = defaultLocal
     .map((calculatorSlug) => getCalculator(calculatorSlug))
     .filter((calculator): calculator is NonNullable<typeof calculator> => Boolean(calculator));
   const firstCalculator = calculators[0];
+  const clusterVisualSlug = firstCalculator
+    ? categories.find((c) => c.id === firstCalculator.categoryId)?.slug
+    : undefined;
   const articles = getArticlesForCluster(rawCluster.slug);
   const jsonLd = [
     collectionPageSchema(`${cluster.name} ${messages.categoryPage.titleSuffix}`, cluster.description, `/clusters/${cluster.slug}`, locale),
@@ -98,39 +101,28 @@ export function renderClusterPage(slug: string, locale: AppLocale = defaultLocal
   return (
     <PublicFrame locale={locale}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="rounded-md border border-[#cfd8d2] bg-[#f4f8f5] p-5 sm:p-6">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(17rem,0.34fr)] lg:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{cluster.priority}</p>
-              <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{cluster.name}</h1>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-[var(--ink-muted)]">{cluster.description}</p>
-              {firstCalculator ? (
-                <div className="mt-6">
-                  <ButtonLink href={localizeHref(locale, `/calculator/${firstCalculator.slug}`)}>
-                    {labels.start}: {firstCalculator.name}
-                  </ButtonLink>
-                </div>
-              ) : null}
-            </div>
-            <div className="rounded-md border border-[#d8dfda] bg-white/78 p-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <p className="text-3xl font-bold tracking-tight">{calculators.length}</p>
-                  <p className="text-sm text-[var(--ink-muted)]">{labels.tools}</p>
-                </div>
-                <div>
-                  <p className="text-3xl font-bold tracking-tight">{articles.length}</p>
-                  <p className="text-sm text-[var(--ink-muted)]">{labels.guides}</p>
-                </div>
-              </div>
-              <div className="mt-4 border-t border-[var(--line)] pt-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ink-muted)]">{labels.usePath}</p>
-                <p className="mt-2 text-sm leading-6 text-[var(--ink)]">{rawCluster.goal}</p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <ListHeroPanel
+          categorySlug={clusterVisualSlug}
+          cta={
+            firstCalculator
+              ? {
+                  href: localizeHref(locale, `/calculator/${firstCalculator.slug}`),
+                  label: `${labels.start}: ${firstCalculator.name}`
+                }
+              : undefined
+          }
+          description={cluster.description}
+          eyebrow={`${cluster.priority} cluster`}
+          locale={locale}
+          stats={[
+            { code: "T", label: labels.tools, value: calculators.length },
+            { code: "G", label: labels.guides, value: articles.length },
+            { code: "U", label: labels.usePath, value: cluster.useCases.length }
+          ]}
+          tags={cluster.useCases.slice(0, 4)}
+          title={cluster.name}
+        />
 
         <div className="mt-8 rounded-md border border-[var(--line)] bg-[var(--surface)] p-5">
           <h2 className="text-xl font-bold">{messages.clusterPage.bestUseCases}</h2>

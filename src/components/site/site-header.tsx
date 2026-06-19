@@ -4,6 +4,7 @@ import { categories } from "@/lib/data";
 import { defaultLocale, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeCategory } from "@/lib/localized-content";
 import { siteConfig } from "@/lib/site-config";
+import { MobileNavOverlay } from "@/components/site/mobile-nav-overlay";
 
 export function SiteHeader({ locale = defaultLocale }: { locale?: AppLocale }) {
   const messages = getLocaleMessages(locale);
@@ -13,12 +14,14 @@ export function SiteHeader({ locale = defaultLocale }: { locale?: AppLocale }) {
     { href: "/clusters", label: messages.nav.clusters }
   ];
   const localizedCategories = categories.map((category) => localizeCategory(category, locale));
-  const mobileLinks = [
-    ...primaryLinks,
+  const groupedLinks = [
+    { label: messages.nav.calculators, href: localizeHref(locale, "/calculators") },
     ...localizedCategories.map((category) => ({
-      href: `/category/${category.slug}`,
-      label: category.name
-    }))
+      label: category.name,
+      href: localizeHref(locale, `/category/${category.slug}`)
+    })),
+    { label: messages.nav.guides, href: localizeHref(locale, "/articles") },
+    { label: messages.nav.clusters, href: localizeHref(locale, "/clusters") }
   ];
 
   return (
@@ -43,21 +46,14 @@ export function SiteHeader({ locale = defaultLocale }: { locale?: AppLocale }) {
         <div className="hidden md:flex md:items-center md:gap-3">
           <LocaleSwitcher currentLocale={locale} label={messages.language.switchLabel} />
         </div>
-        <details className="group relative md:hidden">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-md border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-bold text-[var(--ink)] marker:hidden">
-            {messages.nav.menu}
-          </summary>
-          <div className="absolute right-0 top-12 grid w-[min(88vw,20rem)] gap-2 rounded-md border border-[var(--line)] bg-[var(--surface)] p-3 shadow-xl">
-            <div className="pb-2">
-              <LocaleSwitcher currentLocale={locale} label={messages.language.switchLabel} />
-            </div>
-            {mobileLinks.map((link) => (
-              <Link className="rounded-md px-3 py-3 text-sm font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface-muted)]" href={localizeHref(locale, link.href)} key={link.href}>
-                {link.label}
-              </Link>
-            ))}
-          </div>
-        </details>
+        <div className="md:hidden">
+          <MobileNavOverlay
+            links={groupedLinks}
+            locale={locale}
+            menuLabel={messages.nav.menu}
+            switcherLabel={messages.language.switchLabel}
+          />
+        </div>
       </div>
     </header>
   );

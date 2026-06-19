@@ -41,6 +41,7 @@ export async function buildCalculatorMetadata(slug: string, locale: AppLocale = 
   const category = rawCategory ? localizeCategory(rawCategory, locale) : undefined;
   const path = rawCalculator.seo.canonical;
   const canonical = absoluteUrl(path, locale);
+  const visual = localizeVisualTheme(getCalculatorVisualTheme(rawCategory), rawCategory?.slug, locale);
 
   return {
     title: calculator.seo.title,
@@ -56,12 +57,21 @@ export async function buildCalculatorMetadata(slug: string, locale: AppLocale = 
       siteName: siteConfig.name,
       title: calculator.seo.title,
       description: calculator.seo.description,
-      locale: localeConfig[locale].ogLocale
+      locale: localeConfig[locale].ogLocale,
+      images: [
+        {
+          url: absoluteUrl(visual.imageUrl, locale),
+          alt: visual.imageAlt,
+          width: 1200,
+          height: 630
+        }
+      ]
     },
     twitter: {
       card: "summary_large_image",
       title: calculator.seo.title,
-      description: calculator.seo.description
+      description: calculator.seo.description,
+      images: [absoluteUrl(visual.imageUrl, locale)]
     },
     robots: calculator.seo.robots
   };
@@ -296,6 +306,21 @@ export async function renderCalculatorPage(slug: string, locale: AppLocale = def
               />
             </div>
           </section>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-3 lg:hidden">
+            <div className={cn("flex items-center gap-3 rounded-md border p-3", visual.tileSealClass)}>
+              <span className="inline-flex size-9 items-center justify-center rounded-full border border-white/40 bg-white/10 text-[0.58rem] font-semibold uppercase tracking-[0.18em]">{visual.code}</span>
+              <div>
+                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] opacity-70">{visual.eyebrow}</p>
+                <p className="text-sm font-bold">{category?.name ?? messages.common.category}</p>
+              </div>
+            </div>
+            {visual.tags.map((tag) => (
+              <span className={cn("rounded-md border px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em]", visual.chipClass)} key={`mobile-${tag}`}>
+                {tag}
+              </span>
+            ))}
+          </div>
 
           <section aria-label={heroLabels.routeLabel} className="mt-4 hidden gap-3 md:grid md:grid-cols-3">
             <WorkflowStep code="IN" detail={heroLabels.inputDetail} title={heroLabels.inputTitle} />

@@ -11,7 +11,14 @@ type GenerateAiSeoInput = {
   temperature: number;
 };
 
-export async function generateAiSeoBundleWithAi(ai: Ai, input: GenerateAiSeoInput) {
+export type GenerateAiSeoBundleWithAiResult = {
+  bundle: ReturnType<typeof parseAiSeoBundle>;
+  rawText: string;
+  latencyMs: number;
+  model: ReturnType<typeof getAiSeoModel>;
+};
+
+export async function generateAiSeoBundleWithAi(ai: Ai, input: GenerateAiSeoInput): Promise<GenerateAiSeoBundleWithAiResult> {
   const model = getAiSeoModel(input.modelKey);
   const startedAt = Date.now();
   const prompt = buildAiSeoPrompt({

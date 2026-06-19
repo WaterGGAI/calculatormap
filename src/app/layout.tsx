@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { HtmlLangSync } from "@/components/site/html-lang-sync";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
@@ -35,7 +36,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link href="/llms.txt" rel="alternate" title="CalculatorMap LLM guide" type="text/markdown" />
         <link href="/calculator-index.json" rel="alternate" title="CalculatorMap calculator index" type="application/json" />
       </head>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        <HtmlLangSync />
+        {children}
+      </body>
     </html>
   );
 }

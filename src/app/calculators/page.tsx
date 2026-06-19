@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { CalculatorDirectory } from "@/components/calculators/calculator-directory";
+import { ListHeroPanel } from "@/components/site/list-hero-panel";
 import { PublicFrame } from "@/components/site/public-frame";
 import { calculators } from "@/lib/data";
-import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, type AppLocale } from "@/lib/i18n";
+import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeCalculator } from "@/lib/localized-content";
 import { absoluteUrl, itemListSchema } from "@/lib/seo";
 
@@ -59,18 +60,36 @@ export function renderCalculatorsPage(locale: AppLocale = defaultLocale, initial
     locale
   );
 
+  const publishedCount = calculators.filter((c) => c.status === "published").length;
+  const cta = locale === "zh-TW"
+    ? { href: localizeHref(locale, "/calculator/loan-payment-calculator"), label: "試試貸款還款計算器" }
+    : { href: localizeHref(locale, "/calculator/loan-payment-calculator"), label: "Try the loan calculator" };
+  const secondary = locale === "zh-TW"
+    ? { href: localizeHref(locale, "/articles"), label: "閱讀指南" }
+    : { href: localizeHref(locale, "/articles"), label: "Read guides" };
+
   return (
     <PublicFrame locale={locale}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-5 border-b border-[var(--line)] pb-7 lg:grid-cols-[minmax(0,0.84fr)_minmax(16rem,0.34fr)] lg:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{eyebrow}</p>
-            <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{messages.calculatorsPage.title}</h1>
-          </div>
-          <p className="text-sm leading-6 text-[var(--ink-muted)]">{prompt}</p>
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <ListHeroPanel
+          categorySlug="general"
+          cta={cta}
+          description={prompt}
+          eyebrow={eyebrow}
+          locale={locale}
+          secondaryCta={secondary}
+          stats={[
+            { code: "ALL", label: locale === "zh-TW" ? "全部工具" : "Total tools", value: calculators.length },
+            { code: "PUB", label: locale === "zh-TW" ? "已發布" : "Published", value: publishedCount },
+            { code: "LAN", label: locale === "zh-TW" ? "雙語" : "Languages", value: "2" }
+          ]}
+          tags={locale === "zh-TW" ? ["搜尋", "篩選", "儲存", "分享"] : ["Search", "Filter", "Save", "Share"]}
+          title={messages.calculatorsPage.title}
+        />
+        <div className="mt-8">
+          <CalculatorDirectory calculators={calculators} initialQuery={initialQuery} locale={locale} />
         </div>
-        <CalculatorDirectory calculators={calculators} initialQuery={initialQuery} locale={locale} />
       </section>
     </PublicFrame>
   );
