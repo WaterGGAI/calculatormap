@@ -1,0 +1,73 @@
+$ npm run deploy:all
+
+==> Preflight
+  OK  Working tree clean
+  OK  node v22.21.0
+  OK  npm 10.8.2
+  OK  wrangler 4.86.0 (update available 4.103.0)
+
+==> Verify (lint + typecheck + test)
+  OK  lint
+  OK  typecheck
+  OK  tests
+
+==> D1 migrations (remote)
+🌀 Executing on remote database seo_calculator_cms (936f81b4-...):
+🚣 Executed 0 commands in 4.21ms
+┌────────────────────────────┬────────┐
+│ name                       │ status │
+├────────────────────────────┼────────┤
+│ (no new migrations)        │   -    │
+└────────────────────────────┴────────┘
+  OK  migrations applied (idempotent)
+
+==> Build + deploy Pages (calculatormap.com)
+⎔ Establishing remote connection...
+✨ Success! Uploaded 1 file (24 already uploaded) (0.74 sec)
+Your Worker has access to the following bindings:
+Binding                              Resource
+env.DB (seo_calculator_cms)          D1 Database
+env.AI                               AI
+env.ASSETS                           Assets
+
+Uploaded calculatormap (14.45 sec)
+Deployed calculatormap triggers (1.70 sec)
+  calculatormap.com (custom domain)
+  www.calculatormap.com (custom domain)
+  OK  Pages deployed
+
+==> Deploy cron Worker
+Uploaded seo-calculator-cms-api (3.71 sec)
+Deployed seo-calculator-cms-api triggers (1.74 sec)
+  https://seo-calculator-cms-api.ale0224.workers.dev
+  schedule: 0 3 * * *
+  OK  Worker deployed
+
+==> Live smoke (6 production routes)
+  OK  200  https://calculatormap.com/
+  OK  200  https://calculatormap.com/calculators
+  OK  200  https://calculatormap.com/llms.txt
+  OK  200  https://calculatormap.com/sitemap.xml
+  OK  401  https://calculatormap.com/admin
+  OK  200  https://calculatormap.com/api/og/calculator/loan-payment-calculator?locale=en
+  OK  all smoke targets green
+
+==> Tag this deploy
+  OK  tag deploy/20260620-143228 (local only; not pushed)
+
+Deploy complete in 47s
+Next: git push origin main (if you want the tag/branch live) and visit https://calculatormap.com
+
+# Dry run
+$ npm run deploy:all -- --dry-run
+==> Preflight
+  OK  Working tree clean
+  OK  node v22.21.0
+  OK  npm 10.8.2
+  OK  wrangler 4.86.0
+==> Verify (lint + typecheck + test)
+  OK  lint
+  OK  typecheck
+  OK  tests
+==> Dry run complete
+  OK  preflight + verify passed; skipping migrate / deploy / smoke / tag

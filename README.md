@@ -31,6 +31,37 @@ Live site: [calculatormap.com](https://calculatormap.com)
 - Cloudflare Worker automation for scheduled AI SEO generation
 - D1 migrations and seed data for local or remote setup
 
+## Deployment
+
+The repo ships with a one-command deploy script that does preflight + verify + D1 migration + Pages deploy + Worker deploy + live smoke + git tag.
+
+```bash
+npm run deploy:all              # full production deploy
+npm run deploy:all -- --dry-run # preflight + verify only (no deploy, no smoke)
+npm run deploy:all -- --skip-verify  # not recommended; bypasses lint/typecheck/test
+```
+
+The script expects:
+
+- `ADMIN_USERNAME` and `ADMIN_PASSWORD` env vars locally (used to gate `/admin`)
+- `wrangler` CLI authenticated against the Cloudflare account that owns `calculatormap.com` and the `seo-calculator-cms` D1
+- D1 database id `936f81b4-1599-4dd9-b354-841db0a36e69` and R2 bucket `seo-calculator-media` (already declared in `wrangler.api.jsonc`)
+- Custom domain `calculatormap.com` bound to the Pages project
+
+For fine-grained control, run the individual pieces:
+
+```bash
+npm test                    # 109+ unit tests
+npm run lint                # eslint
+npm run typecheck           # tsc --noEmit
+npm run build               # next build
+npm run deploy              # build + opennextjs-cloudflare deploy (Pages)
+npm run worker:deploy       # wrangler deploy the cron worker (cron 0 3 * * *)
+npm run d1:migrate:remote   # apply pending D1 migrations
+```
+
+The cron worker runs daily at 03:00 UTC (= 11:00 Asia/Taipei) to refresh the AI-generated metadata on a subset of calculators. The script leaves the cron schedule untouched.
+
 ## Quick Demo
 
 - Homepage: [calculatormap.com](https://calculatormap.com)

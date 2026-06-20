@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { notifyAutomationFailure } from "@/lib/automation-notify";
+import type { AutomationRunSummary } from "@/lib/ai-automation";
 import { ensureAdminRequest } from "@/app/api/admin/_shared";
+import { getCloudflareEnv } from "@/lib/cloudflare";
+import { getAutomationSettingsFromDb } from "@/lib/site-settings";
+import { slackValidationError, validateSlackWebhookUrl } from "@/lib/slack-validator";
 
 type TestSlackRequest = {
   slackWebhookUrl?: string;
 };
 
-const TEST_RUN_SUMMARY = {
+const TEST_RUN_SUMMARY: AutomationRunSummary = {
   runId: 0,
-  triggerSource: "manual" as const,
-  status: "failed" as const,
+  triggerSource: "manual",
+  status: "failed",
   startedAt: new Date().toISOString(),
   finishedAt: new Date().toISOString(),
   selectedCount: 1,
@@ -25,7 +29,7 @@ const TEST_RUN_SUMMARY = {
     batchSize: 1,
     minDaysBetweenRefresh: 7,
     manualRunCooldownMs: 60_000,
-    defaultTaskType: "full_refresh" as const,
+    defaultTaskType: "full_refresh",
     defaultModelKey: "@cf/meta/llama-3.1-8b-instruct-fp8",
     tone: "professional",
     length: "medium",
@@ -44,11 +48,35 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => ({}))) as TestSlackRequest;
-  const webhookUrl = (body.slackWebhookUrl ?? "").trim();
+  const validation = validateSlackWebhookUrl(body.slackWebhookUrl);
+
+  let webhookUrl: string | null = validation.valid ? validation.url : null;
+
+  if (!webhookUrl) {
+    const env = await getCloudflareEnv();
+    const db = env?.DB;
+    if (db) {
+      const settings = await getAutomationSettingsFromDb(db);
+      const fallback = validateSlackWebhookUrl(settings.slackWebhookUrl);
+      if (fallback.valid) {
+        webhookUrl = fallback.url;
+      } else if (!validation.valid) {
+        return NextResponse.json(
+          { success: false, error: slackValidationError(validation.reason) },
+          { status: 400 }
+        );
+      }
+    } else if (!validation.valid) {
+      return NextResponse.json(
+        { success: false, error: slackValidationError(validation.reason) },
+        { status: 400 }
+      );
+    }
+  }
 
   if (!webhookUrl) {
     return NextResponse.json(
-      { success: false, error: "尚未設定 Slack Webhook URL。" },
+      { success: false, error: slackValidationError("missing") },
       { status: 400 }
     );
   }

@@ -244,6 +244,16 @@ export function buildLlmsFullTxt() {
     }
   }
 
+  lines.push(
+    "",
+    "## Calculator Index (Direct Links)",
+    "A flat list of every published calculator URL for fast LLM retrieval.",
+    ""
+  );
+  for (const calculator of calculators) {
+    lines.push(`- [${calculator.name}](${routeUrl(`/calculator/${calculator.slug}`)}) - ${cleanInline(calculator.shortDescription)}`);
+  }
+
   lines.push("", "## Guides");
   for (const article of seoArticles) {
     lines.push(

@@ -142,23 +142,56 @@ export function calculatorSchema(calculator: Calculator, category?: CalculatorCa
         "@type": "UseAction",
         target: canonicalUrl
       }
+    },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1", ".cm-faq-section", ".cm-formula-section"]
+    },
+    author: {
+      "@type": "Organization",
+      name: siteConfig.organizationName,
+      url: siteConfig.url
+    },
+    reviewedBy: {
+      "@type": "Organization",
+      name: "CalculatorMap Editorial",
+      url: `${siteConfig.url}/about`
+    },
+    mathExpression: {
+      "@type": "MathExpression",
+      name: `${calculator.name} formula`,
+      text: calculator.formulaExplanation,
+      description: calculator.shortDescription
     }
   };
 }
 
 export function howToSchema(calculator: Calculator, locale: AppLocale = defaultLocale) {
   const toolId = `${absoluteUrl(`/calculator/${calculator.slug}`, locale)}#calculator`;
+  const totalTime = "PT2M";
   return {
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: `How to use ${calculator.name}`,
     description: calculator.shortDescription,
     inLanguage: localeConfig[locale].htmlLang,
-    tool: {
-      "@id": toolId,
-      "@type": "SoftwareApplication",
-      name: calculator.name
+    totalTime,
+    estimatedCost: {
+      "@type": "MonetaryAmount",
+      currency: "USD",
+      value: "0"
     },
+    tool: [
+      {
+        "@id": toolId,
+        "@type": "SoftwareApplication",
+        name: calculator.name
+      },
+      {
+        "@type": "HowToTool",
+        name: "Browser"
+      }
+    ],
     step: calculator.howToUse.map((step, index) => ({
       "@type": "HowToStep",
       position: index + 1,

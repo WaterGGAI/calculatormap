@@ -339,7 +339,15 @@ export async function renderCalculatorPage(slug: string, locale: AppLocale = def
             </div>
             <div className="grid gap-3">
             <InfoDisclosure code="FX" detail={messages.calculatorPage.formulaExplanationDetail} title={messages.calculatorPage.formulaExplanationTitle}>
-              <p className="leading-7 text-[var(--ink-muted)]">{calculator.formulaExplanation}</p>
+              <p
+                className="cm-formula-section leading-7 text-[var(--ink-muted)]"
+                itemProp="formula"
+                itemScope
+                itemType="https://schema.org/MathExpression"
+              >
+                <meta itemProp="name" content={`${calculator.name} formula`} />
+                <span itemProp="description">{calculator.formulaExplanation}</span>
+              </p>
             </InfoDisclosure>
             <InfoDisclosure code="USE" detail={messages.calculatorPage.howToUseDetail} title={messages.calculatorPage.howToUseTitle}>
               <ol className="grid gap-2 leading-7 text-[var(--ink-muted)]">
@@ -361,10 +369,12 @@ export async function renderCalculatorPage(slug: string, locale: AppLocale = def
               </div>
             </InfoDisclosure>
             <InfoDisclosure code="FAQ" detail={messages.calculatorPage.faqDetail} title={messages.calculatorPage.faqTitle}>
-              <div className="grid gap-3">
+              <div className="cm-faq-section grid gap-3">
                 {calculator.faqs.map((faq) => (
                   <details className="rounded-md border border-[var(--line)] bg-[var(--surface)] p-4" key={faq.question}>
-                    <summary className="cursor-pointer font-semibold">{faq.question}</summary>
+                    <summary className="cursor-pointer font-semibold">
+                      <h3 className="inline text-base font-semibold text-[var(--ink)]">{faq.question}</h3>
+                    </summary>
                     <p className="mt-3 leading-7 text-[var(--ink-muted)]">{faq.answer}</p>
                   </details>
                 ))}

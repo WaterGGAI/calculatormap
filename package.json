@@ -38,6 +38,7 @@
     "verify": "npm test && npm run lint && npm run typecheck && npm run build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "deploy:all": "bash scripts/deploy-all.sh",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "worker:dev": "wrangler dev --config wrangler.api.jsonc",
     "worker:deploy": "wrangler deploy --config wrangler.api.jsonc",

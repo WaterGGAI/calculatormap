@@ -171,20 +171,52 @@ export function AdminAutomationSettingsConsole({
     setSlackTesting(true);
     setSlackMessage(null);
     setError(null);
+    const rawValue = (settings.slackWebhookUrl ?? "").trim();
+
+    if (!rawValue) {
+      setError("請先在 Slack Webhook URL 欄位貼上 https://hooks.slack.com/services/... 的網址。");
+      setSlackTesting(false);
+      return;
+    }
+
     try {
-      const response = await fetch("/api/admin/automation/test-slack", {
+      // Step 1: persist the URL via the dedicated save endpoint (which validates
+      // server-side and rejects typos / SSRF-shaped URLs).
+      const saveResponse = await fetch("/api/admin/automation/slack-webhook", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slackWebhookUrl: settings.slackWebhookUrl })
+        body: JSON.stringify({ slackWebhookUrl: rawValue })
       });
-      const payload = (await response.json()) as { success: boolean; error?: string; data?: { delivered: boolean; reason?: string } };
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.error ?? "Slack 測試失敗。");
+      const savePayload = (await saveResponse.json()) as {
+        success: boolean;
+        error?: string;
+        data?: { settings: SeoAutomationSettings };
+      };
+      if (!saveResponse.ok || !savePayload.success || !savePayload.data) {
+        throw new Error(savePayload.error ?? "Slack Webhook 儲存失敗。");
       }
-      if (payload.data?.delivered) {
-        setSlackMessage("Slack 通知測試成功，請到 Slack 頻道確認訊息。");
+      setSettings(savePayload.data.settings);
+
+      // Step 2: trigger a real Slack notification using the saved URL.
+      const testResponse = await fetch("/api/admin/automation/test-slack", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slackWebhookUrl: rawValue })
+      });
+      const testPayload = (await testResponse.json()) as {
+        success: boolean;
+        error?: string;
+        data?: { delivered: boolean; reason?: string };
+      };
+      if (!testResponse.ok || !testPayload.success) {
+        throw new Error(testPayload.error ?? "Slack 測試失敗。");
+      }
+      if (testPayload.data?.delivered) {
+        setSlackMessage("Slack Webhook 已儲存並送出測試通知，請到 Slack 頻道確認訊息。");
       } else {
-        setSlackMessage(`Slack 通知略過：${payload.data?.reason ?? "unknown"}（請檢查 Webhook URL）`);
+        setSlackMessage(
+          `Webhook 已儲存，但測試通知略過：${testPayload.data?.reason ?? "unknown"}（請檢查 Slack 頻道設定）`
+        );
       }
     } catch (slackError) {
       setError(slackError instanceof Error ? slackError.message : "Slack 測試失敗。");
@@ -192,6 +224,38 @@ export function AdminAutomationSettingsConsole({
       setSlackTesting(false);
     }
   }
+
+  async function handleSimulateFailure() {
+    setSlackTesting(true);
+    setSlackMessage(null);
+    setError(null);
+    try {
+      const response = await fetch("/api/admin/automation/simulate-failure", {
+        method: "POST",
+        headers: { "content-type": "application/json" }
+      });
+      const payload = (await response.json()) as {
+        success: boolean;
+        error?: string;
+        data?: { delivered: boolean; reason?: string };
+      };
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error ?? "模擬失敗通知送出失敗。");
+      }
+      if (payload.data?.delivered) {
+        setSlackMessage("已送出模擬失敗通知，請到 Slack 頻道確認訊息（會顯示兩個 fake failure）。");
+      } else {
+        setSlackMessage(
+          `模擬通知略過：${payload.data?.reason ?? "unknown"}（請先確認 Slack Webhook 已儲存）`
+        );
+      }
+    } catch (simulateError) {
+      setError(simulateError instanceof Error ? simulateError.message : "模擬失敗通知送出失敗。");
+    } finally {
+      setSlackTesting(false);
+    }
+  }
+
 
   return (
     <section className="rounded-md border border-[var(--line)] bg-[var(--surface)] p-5">
@@ -309,7 +373,7 @@ export function AdminAutomationSettingsConsole({
             value={settings.slackWebhookUrl ?? ""}
           />
           <FieldHint>
-            自動化失敗時，會用這個 Slack Incoming Webhook 發出通知。留白表示不通知。請使用 https://hooks.slack.com 開頭的網址。
+            自動化失敗時，會用這個 Slack Incoming Webhook 發出通知。留白表示不通知。按「儲存並測試 Slack」會先儲存再送出測試訊息；按「模擬失敗通知」會送出一則假的失敗摘要到 Slack 頻道。
           </FieldHint>
         </div>
       </div>
@@ -322,7 +386,10 @@ export function AdminAutomationSettingsConsole({
           {running ? "執行中..." : "現在跑一輪"}
         </Button>
         <Button disabled={slackTesting} onClick={handleTestSlack} type="button" variant="ghost">
-          {slackTesting ? "測試中..." : "測試 Slack 通知"}
+          {slackTesting ? "測試中..." : "儲存並測試 Slack"}
+        </Button>
+        <Button disabled={slackTesting} onClick={handleSimulateFailure} type="button" variant="ghost">
+          {slackTesting ? "模擬中..." : "模擬失敗通知"}
         </Button>
       </div>
 
