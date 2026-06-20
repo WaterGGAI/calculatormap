@@ -1,8 +1,8 @@
+export const dynamic = "force-dynamic";
 import { siteConfig } from "@/lib/site-config";
 import { paletteForCategoryCode } from "@/lib/og/category-og";
 import { renderOgImage } from "@/lib/og/og-handler";
 
-export const runtime = "edge";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);

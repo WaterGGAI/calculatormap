@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { getCategory } from "@/lib/data";
 import { siteConfig } from "@/lib/site-config";
 import { localizeCategory } from "@/lib/localized-content";
@@ -7,7 +8,6 @@ import { renderOgImage } from "@/lib/og/og-handler";
 import { absoluteUrl } from "@/lib/seo";
 import { categoryHeroConfig } from "@/lib/category-visuals";
 
-export const runtime = "edge";
 
 function resolveLocale(value: string | null | undefined): AppLocale {
   if (value && isLocale(value)) {

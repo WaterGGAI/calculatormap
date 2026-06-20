@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { categories, getCalculator } from "@/lib/data";
 import { siteConfig } from "@/lib/site-config";
 import { getCalculatorVisualTheme } from "@/lib/calculator-visuals";
@@ -7,7 +8,6 @@ import { paletteForCategoryCode } from "@/lib/og/category-og";
 import { renderOgImage } from "@/lib/og/og-handler";
 import { absoluteUrl } from "@/lib/seo";
 
-export const runtime = "edge";
 
 function resolveLocale(value: string | null | undefined): AppLocale {
   if (value && isLocale(value)) {
