@@ -1,13 +1,17 @@
-export const dynamic = "force-dynamic";
 import { categories, getCalculator } from "@/lib/data";
 import { siteConfig } from "@/lib/site-config";
 import { getCalculatorVisualTheme } from "@/lib/calculator-visuals";
 import { localizeCalculator, localizeCategory } from "@/lib/localized-content";
 import { defaultLocale, isLocale, type AppLocale } from "@/lib/i18n";
 import { paletteForCategoryCode } from "@/lib/og/category-og";
-import { renderOgImage } from "@/lib/og/og-handler";
+import { buildOgSvg } from "@/lib/og/og-svg";
 import { absoluteUrl } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
+const CACHE_HEADERS = {
+  "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+} as const;
 
 function resolveLocale(value: string | null | undefined): AppLocale {
   if (value && isLocale(value)) {
@@ -23,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const calculator = getCalculator(slug);
 
   if (!calculator) {
-    return renderOgImage({
+    const svg = buildOgSvg({
       palette: paletteForCategoryCode("CM"),
       eyebrow: locale === "zh-TW" ? "找不到計算器" : "Calculator not found",
       title: locale === "zh-TW" ? "找不到這個計算器" : "Calculator not found",
@@ -33,8 +37,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
       chips: [siteConfig.name, locale === "zh-TW" ? "找不到" : "Missing"],
       brandCode: "CM",
       brandLabel: siteConfig.name,
-      url: siteConfig.domain
+      url: siteConfig.url
     });
+    return new Response(svg, { headers: { ...CACHE_HEADERS, "content-type": "image/svg+xml; charset=utf-8" } });
   }
 
   const localized = localizeCalculator(calculator, locale);
@@ -42,7 +47,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const visual = getCalculatorVisualTheme(category ?? null);
   const localizedCategory = category ? localizeCategory(category, locale) : null;
 
-  return renderOgImage({
+  const svg = buildOgSvg({
     palette: paletteForCategoryCode(visual.code),
     eyebrow: localizedCategory?.name ?? visual.eyebrow,
     title: localized.name,
@@ -52,6 +57,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
       : [siteConfig.name, locale === "zh-TW" ? "計算器" : "Calculator"]).slice(0, 5),
     brandCode: visual.code,
     brandLabel: siteConfig.name,
-    url: absoluteUrl(`/calculator/${slug}`, locale).replace(/^https?:\/\//, "")
+    url: absoluteUrl(`/calculator/${slug}`, locale)
   });
+
+  return new Response(svg, { headers: { ...CACHE_HEADERS, "content-type": "image/svg+xml; charset=utf-8" } });
 }

@@ -1,8 +1,13 @@
-export const dynamic = "force-dynamic";
+import { NextResponse } from "next/server";
 import { siteConfig } from "@/lib/site-config";
 import { paletteForCategoryCode } from "@/lib/og/category-og";
-import { renderOgImage } from "@/lib/og/og-handler";
+import { buildOgSvg } from "@/lib/og/og-svg";
 
+export const dynamic = "force-dynamic";
+
+const CACHE_HEADERS = {
+  "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+} as const;
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -16,7 +21,7 @@ export async function GET(request: Request) {
   ]).slice(0, 5);
   const target = url.searchParams.get("url")?.trim() || siteConfig.url;
 
-  return renderOgImage({
+  const svg = buildOgSvg({
     palette: paletteForCategoryCode("CM"),
     eyebrow,
     title: title.slice(0, 110),
@@ -24,6 +29,13 @@ export async function GET(request: Request) {
     chips,
     brandCode: "CM",
     brandLabel: siteConfig.name,
-    url: target.replace(/^https?:\/\//, "")
+    url: target
+  });
+
+  return new NextResponse(svg, {
+    headers: {
+      ...CACHE_HEADERS,
+      "content-type": "image/svg+xml; charset=utf-8"
+    }
   });
 }
