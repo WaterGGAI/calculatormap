@@ -60,7 +60,7 @@ export async function buildCalculatorMetadata(slug: string, locale: AppLocale = 
       locale: localeConfig[locale].ogLocale,
       images: [
         {
-          url: absoluteUrl(visual.imageUrl, locale),
+          url: absoluteUrl(`/api/og/calculator/${rawCalculator.slug}?locale=${locale}`, locale),
           alt: visual.imageAlt,
           width: 1200,
           height: 630
@@ -71,7 +71,7 @@ export async function buildCalculatorMetadata(slug: string, locale: AppLocale = 
       card: "summary_large_image",
       title: calculator.seo.title,
       description: calculator.seo.description,
-      images: [absoluteUrl(visual.imageUrl, locale)]
+      images: [absoluteUrl(`/api/og/calculator/${rawCalculator.slug}?locale=${locale}`, locale)]
     },
     robots: calculator.seo.robots
   };

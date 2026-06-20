@@ -7,9 +7,10 @@ import { ListHeroPanel } from "@/components/site/list-hero-panel";
 import { PublicFrame } from "@/components/site/public-frame";
 import { getArticlesForCluster, getSeoCluster, seoClusters } from "@/lib/editorial-content";
 import { categories, getCalculator } from "@/lib/data";
-import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
+import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localeConfig, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeCalculator, localizeCluster } from "@/lib/localized-content";
 import { absoluteUrl, collectionPageSchema, itemListSchema } from "@/lib/seo";
+import { siteConfig } from "@/lib/site-config";
 
 export function generateStaticParams() {
   return seoClusters.map((cluster) => ({ slug: cluster.slug }));
@@ -33,7 +34,26 @@ export function buildClusterMetadata(slug: string, locale: AppLocale = defaultLo
       languages: getAlternateLanguagePaths(path)
     },
     openGraph: {
-      url: absoluteUrl(path, locale)
+      url: absoluteUrl(path, locale),
+      type: "website",
+      siteName: siteConfig.name,
+      title: `${cluster.name} ${messages.categoryPage.titleSuffix}`,
+      description: cluster.description,
+      locale: localeConfig[locale].ogLocale,
+      images: [
+        {
+          url: absoluteUrl(`/api/og/cluster/${rawCluster.slug}?locale=${locale}`, locale),
+          width: 1200,
+          height: 630,
+          alt: `${cluster.name} - CalculatorMap`
+        }
+      ]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${cluster.name} ${messages.categoryPage.titleSuffix}`,
+      description: cluster.description,
+      images: [absoluteUrl(`/api/og/cluster/${rawCluster.slug}?locale=${locale}`, locale)]
     }
   };
 }
@@ -61,7 +81,7 @@ export function renderClusterPage(slug: string, locale: AppLocale = defaultLocal
     : undefined;
   const articles = getArticlesForCluster(rawCluster.slug);
   const jsonLd = [
-    collectionPageSchema(`${cluster.name} ${messages.categoryPage.titleSuffix}`, cluster.description, `/clusters/${cluster.slug}`, locale),
+    collectionPageSchema(`${cluster.name} ${messages.categoryPage.titleSuffix}`, cluster.description, `/clusters/${cluster.slug}`, locale, { dateModified: calculators[0]?.updatedAt ?? "2026-04-12" }),
     itemListSchema(
       `${cluster.name} ${messages.clusterPage.coreCalculators}`,
       cluster.description,

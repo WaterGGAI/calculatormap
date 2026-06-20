@@ -7,9 +7,10 @@ import { PublicFrame } from "@/components/site/public-frame";
 import { ButtonLink } from "@/components/ui/button";
 import { getSeoArticle, getSeoCluster, getArticlesForCluster, seoArticles } from "@/lib/editorial-content";
 import { getCalculator } from "@/lib/data";
-import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
+import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localeConfig, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeArticle, localizeCalculator, localizeCluster } from "@/lib/localized-content";
 import { absoluteUrl, articleSchema, faqSchemaFromItems } from "@/lib/seo";
+import { siteConfig } from "@/lib/site-config";
 
 export function generateStaticParams() {
   return seoArticles.map((article) => ({ slug: article.slug }));
@@ -23,6 +24,9 @@ export function buildArticleMetadata(slug: string, locale: AppLocale = defaultLo
 
   const article = localizeArticle(rawArticle, locale);
   const path = `/articles/${article.slug}`;
+  const title = article.metaTitle;
+  const description = article.metaDescription;
+  const eyebrow = locale === "zh-TW" ? "指南" : "Guide";
 
   return {
     title: {
@@ -34,7 +38,26 @@ export function buildArticleMetadata(slug: string, locale: AppLocale = defaultLo
       languages: getAlternateLanguagePaths(path)
     },
     openGraph: {
-      url: absoluteUrl(path, locale)
+      url: absoluteUrl(path, locale),
+      type: "article",
+      siteName: siteConfig.name,
+      title,
+      description,
+      locale: localeConfig[locale].ogLocale,
+      images: [
+        {
+          url: absoluteUrl(`/api/og?eyebrow=${encodeURIComponent(eyebrow)}&title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&chips=Guide,Practical,Free`, locale),
+          width: 1200,
+          height: 630,
+          alt: title
+        }
+      ]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [absoluteUrl(`/api/og?eyebrow=${encodeURIComponent(eyebrow)}&title=${encodeURIComponent(title)}`, locale)]
     }
   };
 }

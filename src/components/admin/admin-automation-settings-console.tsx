@@ -65,6 +65,8 @@ export function AdminAutomationSettingsConsole({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
+  const [slackTesting, setSlackTesting] = useState(false);
+  const [slackMessage, setSlackMessage] = useState<string | null>(null);
 
   const selectedModel = useMemo(
     () => models.find((model) => model.modelKey === settings.defaultModelKey) ?? models[0],
@@ -162,6 +164,32 @@ export function AdminAutomationSettingsConsole({
       setError(runError instanceof Error ? runError.message : "執行失敗。");
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function handleTestSlack() {
+    setSlackTesting(true);
+    setSlackMessage(null);
+    setError(null);
+    try {
+      const response = await fetch("/api/admin/automation/test-slack", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slackWebhookUrl: settings.slackWebhookUrl })
+      });
+      const payload = (await response.json()) as { success: boolean; error?: string; data?: { delivered: boolean; reason?: string } };
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error ?? "Slack 測試失敗。");
+      }
+      if (payload.data?.delivered) {
+        setSlackMessage("Slack 通知測試成功，請到 Slack 頻道確認訊息。");
+      } else {
+        setSlackMessage(`Slack 通知略過：${payload.data?.reason ?? "unknown"}（請檢查 Webhook URL）`);
+      }
+    } catch (slackError) {
+      setError(slackError instanceof Error ? slackError.message : "Slack 測試失敗。");
+    } finally {
+      setSlackTesting(false);
     }
   }
 
@@ -272,6 +300,18 @@ export function AdminAutomationSettingsConsole({
             value={String(settings.temperature)}
           />
         </div>
+        <div className="flex flex-col gap-2 md:col-span-2">
+          <FieldLabel htmlFor="slackWebhookUrl">Slack Webhook URL</FieldLabel>
+          <Input
+            id="slackWebhookUrl"
+            onChange={(event) => updateSetting("slackWebhookUrl", event.target.value)}
+            placeholder="https://hooks.slack.com/services/..."
+            value={settings.slackWebhookUrl ?? ""}
+          />
+          <FieldHint>
+            自動化失敗時，會用這個 Slack Incoming Webhook 發出通知。留白表示不通知。請使用 https://hooks.slack.com 開頭的網址。
+          </FieldHint>
+        </div>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
@@ -281,6 +321,9 @@ export function AdminAutomationSettingsConsole({
         <Button disabled={running} onClick={handleRunNow} type="button" variant="secondary">
           {running ? "執行中..." : "現在跑一輪"}
         </Button>
+        <Button disabled={slackTesting} onClick={handleTestSlack} type="button" variant="ghost">
+          {slackTesting ? "測試中..." : "測試 Slack 通知"}
+        </Button>
       </div>
 
       {saveMessage ? (
@@ -288,6 +331,9 @@ export function AdminAutomationSettingsConsole({
       ) : null}
       {runMessage ? (
         <div className="mt-4 rounded-md border border-[#b9d7ca] bg-[#eef8f1] px-4 py-3 text-sm font-medium text-[#16543d]">{runMessage}</div>
+      ) : null}
+      {slackMessage ? (
+        <div className="mt-4 rounded-md border border-[#bcd8e0] bg-[#e7f3f7] px-4 py-3 text-sm font-medium text-[#1f5d6c]">{slackMessage}</div>
       ) : null}
       {error ? (
         <div className="mt-4 rounded-md border border-[#d8b2ae] bg-[#fff1ef] px-4 py-3 text-sm font-medium text-[#8f1b12]">{error}</div>
