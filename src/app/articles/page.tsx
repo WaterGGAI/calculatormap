@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticleCard } from "@/components/content/article-card";
 import { PublicFrame } from "@/components/site/public-frame";
-import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
+import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localeConfig, localizeHref, type AppLocale } from "@/lib/i18n";
 import { getSeoCluster, seoArticles } from "@/lib/editorial-content";
 import { localizeArticle, localizeCluster } from "@/lib/localized-content";
 import { absoluteUrl } from "@/lib/seo";
+import { siteConfig } from "@/lib/site-config";
 
 export function buildArticlesMetadata(locale: AppLocale = defaultLocale): Metadata {
   const messages = getLocaleMessages(locale);
   const path = "/articles";
+  const title = messages.articlesPage.title;
+  const description = messages.articlesPage.description;
 
   return {
     title: messages.articlesPage.title,
@@ -19,7 +22,26 @@ export function buildArticlesMetadata(locale: AppLocale = defaultLocale): Metada
       languages: getAlternateLanguagePaths(path)
     },
     openGraph: {
-      url: absoluteUrl(path, locale)
+      url: absoluteUrl(path, locale),
+      type: "website",
+      siteName: siteConfig.name,
+      title,
+      description,
+      locale: localeConfig[locale].ogLocale,
+      images: [
+        {
+          url: absoluteUrl(`/api/og?eyebrow=${encodeURIComponent(title)}&title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}`, locale),
+          width: 1200,
+          height: 630,
+          alt: title
+        }
+      ]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [absoluteUrl(`/api/og?eyebrow=${encodeURIComponent(title)}&title=${encodeURIComponent(title)}`, locale)]
     }
   };
 }

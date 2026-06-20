@@ -14,6 +14,7 @@ export type SeoAutomationSettings = {
   lastRunAt: string | null;
   lastStatus: string | null;
   lastSummaryJson: string | null;
+  slackWebhookUrl: string | null;
 };
 
 export type SeoAutomationRun = {
@@ -44,6 +45,7 @@ type SiteSettingsAutomationRow = {
   aiSeoLastRunAt: string | null;
   aiSeoLastStatus: string | null;
   aiSeoLastSummaryJson: string | null;
+  aiSeoSlackWebhookUrl: string | null;
 };
 
 const defaultModelKey = aiModels[0]?.modelKey ?? "@cf/meta/llama-3.1-8b-instruct-fp8";
@@ -66,7 +68,8 @@ export const defaultSeoAutomationSettings: SeoAutomationSettings = {
   temperature: 0.2,
   lastRunAt: null,
   lastStatus: null,
-  lastSummaryJson: null
+  lastSummaryJson: null,
+  slackWebhookUrl: null
 };
 
 function clampInteger(value: number | null | undefined, fallback: number, min: number, max: number) {
@@ -132,7 +135,8 @@ function normalizeSettings(row: SiteSettingsAutomationRow | null): SeoAutomation
     temperature: clampFloat(row.aiSeoTemperature, defaultSeoAutomationSettings.temperature, 0, 1.2),
     lastRunAt: row.aiSeoLastRunAt ?? null,
     lastStatus: row.aiSeoLastStatus ?? null,
-    lastSummaryJson: row.aiSeoLastSummaryJson ?? null
+    lastSummaryJson: row.aiSeoLastSummaryJson ?? null,
+    slackWebhookUrl: normalizeString(row.aiSeoSlackWebhookUrl, "") || null
   };
 }
 
@@ -156,7 +160,8 @@ export async function getAutomationSettingsFromDb(db: D1Database) {
         ai_seo_temperature AS aiSeoTemperature,
         ai_seo_last_run_at AS aiSeoLastRunAt,
         ai_seo_last_status AS aiSeoLastStatus,
-        ai_seo_last_summary_json AS aiSeoLastSummaryJson
+        ai_seo_last_summary_json AS aiSeoLastSummaryJson,
+        ai_seo_slack_webhook_url AS aiSeoSlackWebhookUrl
       FROM site_settings
       ORDER BY id ASC
       LIMIT 1`
@@ -185,7 +190,8 @@ export async function upsertAutomationSettingsInDb(
     aiSeoTemperature: input.temperature ?? current.temperature,
     aiSeoLastRunAt: input.lastRunAt ?? current.lastRunAt,
     aiSeoLastStatus: input.lastStatus ?? current.lastStatus,
-    aiSeoLastSummaryJson: input.lastSummaryJson ?? current.lastSummaryJson
+    aiSeoLastSummaryJson: input.lastSummaryJson ?? current.lastSummaryJson,
+    aiSeoSlackWebhookUrl: input.slackWebhookUrl ?? current.slackWebhookUrl
   });
 
   await db
@@ -203,8 +209,9 @@ export async function upsertAutomationSettingsInDb(
         ai_seo_last_run_at,
         ai_seo_last_status,
         ai_seo_last_summary_json,
+        ai_seo_slack_webhook_url,
         updated_at
-      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, CURRENT_TIMESTAMP)
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, CURRENT_TIMESTAMP)
       ON CONFLICT(id) DO UPDATE SET
         ai_seo_automation_enabled = excluded.ai_seo_automation_enabled,
         ai_seo_batch_size = excluded.ai_seo_batch_size,
@@ -218,6 +225,7 @@ export async function upsertAutomationSettingsInDb(
         ai_seo_last_run_at = excluded.ai_seo_last_run_at,
         ai_seo_last_status = excluded.ai_seo_last_status,
         ai_seo_last_summary_json = excluded.ai_seo_last_summary_json,
+        ai_seo_slack_webhook_url = excluded.ai_seo_slack_webhook_url,
         updated_at = CURRENT_TIMESTAMP`
     )
     .bind(
@@ -233,7 +241,8 @@ export async function upsertAutomationSettingsInDb(
       next.temperature,
       next.lastRunAt,
       next.lastStatus,
-      next.lastSummaryJson
+      next.lastSummaryJson,
+      next.slackWebhookUrl
     )
     .run();
 

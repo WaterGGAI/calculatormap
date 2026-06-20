@@ -1,3 +1,4 @@
+import { notifyAutomationFailure, summarizeNotifyResult } from "@/lib/automation-notify";
 import { buildAppliedOverride } from "@/lib/ai-seo-core";
 import { validateAiSeoBundle } from "@/lib/ai-seo-validate";
 import { generateAiSeoBundleWithAi } from "@/lib/ai-seo-engine";
@@ -326,6 +327,23 @@ export async function runSeoAutomation(bindings: AutomationBindings, options: Ru
     lastStatus: status,
     lastSummaryJson: JSON.stringify(summary)
   });
+
+  if (summary.failureCount > 0 && settings.slackWebhookUrl) {
+    try {
+      const notifyResult = await notifyAutomationFailure({
+        webhookUrl: settings.slackWebhookUrl,
+        run: summary
+      });
+      console.log(JSON.stringify({
+        type: "seo-automation-notify",
+        runId,
+        status: summary.status,
+        notify: summarizeNotifyResult(notifyResult)
+      }));
+    } catch (error) {
+      console.error("[ai-automation] slack notify failed", error instanceof Error ? error.message : String(error));
+    }
+  }
 
   return summary;
 }

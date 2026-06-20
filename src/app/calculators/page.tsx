@@ -3,9 +3,10 @@ import { CalculatorDirectory } from "@/components/calculators/calculator-directo
 import { ListHeroPanel } from "@/components/site/list-hero-panel";
 import { PublicFrame } from "@/components/site/public-frame";
 import { calculators } from "@/lib/data";
-import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
+import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localeConfig, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeCalculator } from "@/lib/localized-content";
-import { absoluteUrl, itemListSchema } from "@/lib/seo";
+import { absoluteUrl, itemListSchema, webPageSchema } from "@/lib/seo";
+import { siteConfig } from "@/lib/site-config";
 
 export type CalculatorDirectorySearchParams = {
   query?: string | string[];
@@ -23,6 +24,7 @@ export function buildCalculatorsMetadata(locale: AppLocale = defaultLocale): Met
   const messages = getLocaleMessages(locale);
   const path = "/calculators";
 
+
   return {
     title: messages.calculatorsPage.title,
     description: messages.calculatorsPage.description,
@@ -31,7 +33,26 @@ export function buildCalculatorsMetadata(locale: AppLocale = defaultLocale): Met
       languages: getAlternateLanguagePaths(path)
     },
     openGraph: {
-      url: absoluteUrl(path, locale)
+      url: absoluteUrl(path, locale),
+      type: "website",
+      siteName: siteConfig.name,
+      title: messages.calculatorsPage.title,
+      description: messages.calculatorsPage.description,
+      locale: localeConfig[locale].ogLocale,
+      images: [
+        {
+          url: absoluteUrl(`/api/og?eyebrow=${encodeURIComponent(locale === "zh-TW" ? "工具地圖" : "Tool map")}&title=${encodeURIComponent(messages.calculatorsPage.title)}&description=${encodeURIComponent(messages.calculatorsPage.description)}&chips=Search,Filter,Save`, locale),
+          width: 1200,
+          height: 630,
+          alt: messages.calculatorsPage.title
+        }
+      ]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: messages.calculatorsPage.title,
+      description: messages.calculatorsPage.description,
+      images: [absoluteUrl(`/api/og?eyebrow=${encodeURIComponent(locale === "zh-TW" ? "工具地圖" : "Tool map")}&title=${encodeURIComponent(messages.calculatorsPage.title)}`, locale)]
     }
   };
 }
@@ -45,7 +66,12 @@ export function renderCalculatorsPage(locale: AppLocale = defaultLocale, initial
     locale === "zh-TW"
       ? "先搜尋，再選分類。少讀一點，快一點找到能用的工具。"
       : "Search first, filter second. Less scanning, faster calculating.";
-  const jsonLd = itemListSchema(
+  const jsonLd = [
+    webPageSchema(messages.calculatorsPage.title, messages.calculatorsPage.description, "/calculators", locale, {
+      dateModified: calculators[0]?.updatedAt ?? "2026-04-12",
+      datePublished: "2026-04-12"
+    }),
+    itemListSchema(
     messages.calculatorsPage.title,
     messages.calculatorsPage.description,
     calculators.map((calculator) => {
@@ -58,7 +84,8 @@ export function renderCalculatorsPage(locale: AppLocale = defaultLocale, initial
       };
     }),
     locale
-  );
+    )
+  ];
 
   const publishedCount = calculators.filter((c) => c.status === "published").length;
   const cta = locale === "zh-TW"

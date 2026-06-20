@@ -6,9 +6,10 @@ import { ListHeroPanel } from "@/components/site/list-hero-panel";
 import { PublicFrame } from "@/components/site/public-frame";
 import { seoArticles } from "@/lib/editorial-content";
 import { categories, getCalculatorsByCategory, getCategory } from "@/lib/data";
-import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
+import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localeConfig, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeCalculator, localizeCategory } from "@/lib/localized-content";
 import { absoluteUrl, collectionPageSchema, itemListSchema } from "@/lib/seo";
+import { siteConfig } from "@/lib/site-config";
 
 export function generateStaticParams() {
   return categories.map((category) => ({ slug: category.slug }));
@@ -31,7 +32,26 @@ export function buildCategoryMetadata(slug: string, locale: AppLocale = defaultL
       languages: getAlternateLanguagePaths(path)
     },
     openGraph: {
-      url: absoluteUrl(path, locale)
+      url: absoluteUrl(path, locale),
+      type: "website",
+      siteName: siteConfig.name,
+      title: category.seoTitle,
+      description: category.seoDescription,
+      locale: localeConfig[locale].ogLocale,
+      images: [
+        {
+          url: absoluteUrl(`/api/og/category/${rawCategory.slug}?locale=${locale}`, locale),
+          width: 1200,
+          height: 630,
+          alt: `${category.name} - CalculatorMap`
+        }
+      ]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: category.seoTitle,
+      description: category.seoDescription,
+      images: [absoluteUrl(`/api/og/category/${rawCategory.slug}?locale=${locale}`, locale)]
     }
   };
 }
@@ -60,7 +80,7 @@ export function renderCategoryPage(slug: string, locale: AppLocale = defaultLoca
     )
   );
   const jsonLd = [
-    collectionPageSchema(`${category.name} ${messages.categoryPage.titleSuffix}`, category.seoDescription, `/category/${category.slug}`, locale),
+    collectionPageSchema(`${category.name} ${messages.categoryPage.titleSuffix}`, category.seoDescription, `/category/${category.slug}`, locale, { dateModified: categoryCalculators[0]?.updatedAt ?? "2026-04-12" }),
     itemListSchema(
       `${category.name} ${messages.categoryPage.titleSuffix}`,
       category.description,

@@ -8,9 +8,9 @@ import { PublicFrame } from "@/components/site/public-frame";
 import { ButtonLink } from "@/components/ui/button";
 import { calculators } from "@/lib/data";
 import { seoArticles, seoClusters } from "@/lib/editorial-content";
-import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localizeHref, type AppLocale } from "@/lib/i18n";
+import { defaultLocale, getAlternateLanguagePaths, getLocaleMessages, localeConfig, localizeHref, type AppLocale } from "@/lib/i18n";
 import { localizeCalculator } from "@/lib/localized-content";
-import { absoluteUrl, organizationSchema, websiteSchema } from "@/lib/seo";
+import { absoluteUrl, organizationSchema, websiteSchema, webPageSchema } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,26 @@ export function buildHomeMetadata(locale: AppLocale = defaultLocale): Metadata {
       languages: getAlternateLanguagePaths(path)
     },
     openGraph: {
-      url: absoluteUrl(path, locale)
+      url: absoluteUrl(path, locale),
+      type: "website",
+      siteName: siteConfig.name,
+      title: title,
+      description: description,
+      locale: localeConfig[locale].ogLocale,
+      images: [
+        {
+          url: absoluteUrl("/api/og?eyebrow=CalculatorMap&chips=Online%20calculators,Practical%20guides,Free%20to%20use", locale),
+          width: 1200,
+          height: 630,
+          alt: `${siteConfig.name} - ${siteConfig.homepageTitle}`
+        }
+      ]
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: title,
+      description: description,
+      images: [absoluteUrl("/api/og?eyebrow=CalculatorMap&chips=Online%20calculators,Practical%20guides,Free%20to%20use", locale)]
     }
   };
 }
@@ -206,7 +225,7 @@ export function renderHomePage(locale: AppLocale = defaultLocale) {
     "hourly-to-salary-calculator"
   ]);
   const quickWins = calculators.filter((calculator) => quickWinSlugs.has(calculator.slug));
-  const homepageSchema = [organizationSchema(), websiteSchema()];
+  const homepageSchema = [organizationSchema(), websiteSchema(), webPageSchema(siteConfig.name, siteConfig.homepageDescription, "/", locale, { dateModified: calculators[0]?.updatedAt ?? "2026-04-12", datePublished: "2026-04-12" })];
 
   return (
     <PublicFrame locale={locale}>

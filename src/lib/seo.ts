@@ -53,8 +53,14 @@ export function websiteSchema() {
   };
 }
 
-export function collectionPageSchema(name: string, description: string, path: string, locale: AppLocale = defaultLocale) {
-  return {
+export function collectionPageSchema(
+  name: string,
+  description: string,
+  path: string,
+  locale: AppLocale = defaultLocale,
+  options: { dateModified?: string; about?: string } = {}
+) {
+  const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name,
@@ -65,6 +71,14 @@ export function collectionPageSchema(name: string, description: string, path: st
       "@id": `${siteConfig.url}/#website`
     }
   };
+  if (options.dateModified) {
+    schema.dateModified = options.dateModified;
+    schema.datePublished = options.dateModified;
+  }
+  if (options.about) {
+    schema.about = options.about;
+  }
+  return schema;
 }
 
 export function calculatorSchema(calculator: Calculator, category?: CalculatorCategory, locale: AppLocale = defaultLocale) {
@@ -243,4 +257,41 @@ export function articleSchema(article: SeoArticle, locale: AppLocale = defaultLo
       { name: article.title, item: articleUrl }
     ])
   };
+}
+
+/**
+ * WebPage schema. Use for hub pages (homepage, calculators list) so search
+ * engines can anchor a dateModified / inLanguage signal to a single page.
+ */
+export function webPageSchema(
+  name: string,
+  description: string,
+  path: string,
+  locale: AppLocale = defaultLocale,
+  options: { dateModified?: string; datePublished?: string } = {}
+) {
+  const schema: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${absoluteUrl(path, locale)}#webpage`,
+    name,
+    description,
+    url: absoluteUrl(path, locale),
+    inLanguage: localeConfig[locale].htmlLang,
+    isPartOf: {
+      "@id": `${siteConfig.url}/#website`
+    },
+    publisher: {
+      "@type": "Organization",
+      name: siteConfig.organizationName,
+      url: siteConfig.url
+    }
+  };
+  if (options.dateModified) {
+    schema.dateModified = options.dateModified;
+  }
+  if (options.datePublished) {
+    schema.datePublished = options.datePublished;
+  }
+  return schema;
 }

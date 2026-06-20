@@ -10,12 +10,10 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig = {
   typedRoutes: false,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "images.pexels.com"
-      }
-    ]
+    // All hero illustrations are inline data: URLs produced by
+    // src/lib/calculator-visuals.ts. No external image hosts are referenced
+    // anywhere in the app, so no remotePatterns are needed.
+    remotePatterns: []
   },
   turbopack: {
     root: projectRoot
