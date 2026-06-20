@@ -122,17 +122,17 @@ ok "Worker deployed"
 # ---------------------------------------------------------------------- smoke
 step "Live smoke (6 production routes)"
 SMOKE_TARGETS=(
-  "https://calculatormap.com/                         200"
-  "https://calculatormap.com/calculators              200"
-  "https://calculatormap.com/llms.txt                 200"
-  "https://calculatormap.com/sitemap.xml              200"
-  "https://calculatormap.com/admin                    401"
-  "https://calculatormap.com/api/og/calculator/loan-payment-calculator?locale=en 200"
+  "https://calculatormap.com/|200"
+  "https://calculatormap.com/calculators|200"
+  "https://calculatormap.com/llms.txt|200"
+  "https://calculatormap.com/sitemap.xml|200"
+  "https://calculatormap.com/admin|401"
+  "https://calculatormap.com/api/og/calculator/loan-payment-calculator?locale=en|200"
 )
 SMOKE_FAIL=0
 for entry in "${SMOKE_TARGETS[@]}"; do
-  url="${entry%  *}"
-  expected="${entry##*  }"
+  url="${entry%|*}"
+  expected="${entry##*|}"
   code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 "$url" || echo "000")
   if [[ "$code" == "$expected" ]]; then
     ok "$code  $url"
