@@ -384,7 +384,15 @@ export function calculate(calculator: Calculator, values: Record<string, string>
       if (!positive(principal) || !nonNegative(annualRate) || !positive(years) || !positive(compoundsPerYear)) {
         return { values: resultValues, errors: ["Enter principal, rate, years, and compounding frequency."] };
       }
-      const futureValue = principal * Math.pow(1 + annualRate / 100 / compoundsPerYear, compoundsPerYear * years);
+      const exponent = compoundsPerYear * years;
+      const base = 1 + annualRate / 100 / compoundsPerYear;
+      if (!Number.isFinite(base) || exponent > 1_000_000) {
+        return { values: resultValues, errors: ["The years and compounding frequency you entered are too large to compute."] };
+      }
+      const futureValue = principal * Math.pow(base, exponent);
+      if (!Number.isFinite(futureValue)) {
+        return { values: resultValues, errors: ["The result is too large to compute. Try a shorter term or smaller compounding frequency."] };
+      }
       resultValues.futureValue = futureValue;
       resultValues.interestEarned = futureValue - principal;
       break;
